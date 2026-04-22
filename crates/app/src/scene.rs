@@ -1,5 +1,5 @@
 use eframe::egui_wgpu::{self, wgpu};
-use render::{Camera, NodeInstance, NodePipeline};
+use render::{Camera, EdgeInstance, EdgePipeline, NodeInstance, NodePipeline};
 
 /// Per-frame scene description that the egui_wgpu callback consumes in
 /// `prepare`. Owned by the app's UI state, not by the GPU resources.
@@ -8,10 +8,12 @@ pub struct SceneState {
     pub camera: Camera,
     pub viewport_px: [f32; 2],
     pub nodes: Vec<NodeInstance>,
+    pub edges: Vec<EdgeInstance>,
 }
 
 struct SceneResources {
     nodes: NodePipeline,
+    edges: EdgePipeline,
 }
 
 pub fn install(render_state: &egui_wgpu::RenderState) {
@@ -20,6 +22,7 @@ pub fn install(render_state: &egui_wgpu::RenderState) {
     let mut renderer = render_state.renderer.write();
     renderer.callback_resources.insert(SceneResources {
         nodes: NodePipeline::new(device, target_format),
+        edges: EdgePipeline::new(device, target_format),
     });
 }
 
@@ -41,7 +44,9 @@ impl egui_wgpu::CallbackTrait for SceneCallback {
         };
         let uniform = self.state.camera.uniform(self.state.viewport_px);
         res.nodes.update_camera(queue, &uniform);
+        res.edges.update_camera(queue, &uniform);
         res.nodes.update_instances(device, queue, &self.state.nodes);
+        res.edges.update_instances(device, queue, &self.state.edges);
         Vec::new()
     }
 
@@ -54,6 +59,8 @@ impl egui_wgpu::CallbackTrait for SceneCallback {
         let Some(res) = callback_resources.get::<SceneResources>() else {
             return;
         };
+        // Draw edges first so nodes sit on top.
+        res.edges.render(render_pass);
         res.nodes.render(render_pass);
     }
 }
