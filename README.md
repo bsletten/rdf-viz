@@ -1,12 +1,13 @@
 # rdf-viz
 
-Cross-platform RDF visualization tool. This is milestone 1 — an empty
-"hello graph" shell that renders an egui side panel plus a `wgpu`-drawn
-triangle inside a central canvas, on Linux, macOS, Windows, and the web
-(WebGPU).
+Cross-platform RDF visualization tool — loads a Turtle/N-Triples/N-Quads
+file, builds a graph from its triples, and renders nodes and edges on
+GPU via `wgpu` inside an `eframe` UI. Runs on Linux, macOS, Windows, and
+in the browser via WebAssembly (WebGPU).
 
-No RDF, no graph logic, no layout yet. The goal of this milestone is to
-prove the four-target build and deploy pipeline.
+Current status: milestone 2. Nodes and edges render as instanced GPU
+primitives with a pan/zoom 2D camera. Force-directed layout, labels,
+and filtering are still to come in later milestones.
 
 ## Prerequisites
 
@@ -23,9 +24,19 @@ prove the four-target build and deploy pipeline.
 cargo run
 ```
 
-Opens a window with a left side panel ("Filters (coming soon)") and a
-central canvas drawing a single colored triangle through a custom wgpu
-render pass. Backend is Vulkan on Linux, Metal on macOS, DX12 on Windows.
+Opens a window with a left side panel ("RDF Viz") and a central
+`wgpu`-rendered canvas. Backend is Vulkan on Linux, Metal on macOS,
+DX12 on Windows.
+
+Click **Load sample** to load the bundled FOAF graph in
+`examples/foaf-sample.ttl`, or **Load file** to pick an RDF file
+(`.ttl`, `.nt`, `.nq`) from disk.
+
+### Controls
+
+- **Left-drag** — pan the view.
+- **Mouse wheel** — zoom toward the cursor.
+- No keyboard shortcuts yet.
 
 For verbose wgpu logs:
 
@@ -39,8 +50,9 @@ RUST_LOG=info,wgpu_core=warn,wgpu_hal=warn cargo run
 trunk serve --open
 ```
 
-This serves the app on <http://localhost:8080>. Open it in a
-WebGPU-capable browser (see below). If WebGPU is unavailable in your
+This serves the app on <http://localhost:8080>. Click **Load sample**
+to see the bundled FOAF graph, **Load file** to open a file picker, or
+drag an RDF file onto the canvas. If WebGPU is unavailable in your
 browser, the page shows a short explanation instead of the canvas.
 
 To produce a static release bundle under `dist/`:
@@ -51,8 +63,7 @@ trunk build --release
 
 ## WebGPU browser support
 
-This project targets WebGPU only. There is no WebGL2 fallback in
-milestone 1.
+This project targets WebGPU only. There is no WebGL2 fallback.
 
 | Browser            | Status                                    |
 |--------------------|-------------------------------------------|
@@ -62,7 +73,6 @@ milestone 1.
 | Firefox Nightly    | Supported on Linux and macOS behind flag  |
 | Safari 26+         | Supported on macOS and iOS                |
 | Safari ≤ 18        | Not supported                             |
-| Any browser, Linux | Chrome/Edge stable works; Firefox Nightly |
 
 See [caniuse.com/webgpu](https://caniuse.com/webgpu) for the
 authoritative current matrix.
@@ -76,20 +86,37 @@ rdf-viz/
 ├── Trunk.toml
 ├── index.html              (trunk entry for the WASM target)
 ├── .github/workflows/ci.yml
+├── examples/
+│   └── foaf-sample.ttl     (bundled demo graph)
 └── crates/
-    └── app/
-        ├── Cargo.toml
+    ├── app/                (eframe UI, input, file loading, glue)
+    │   └── src/
+    │       ├── lib.rs          (eframe::App impl + camera input)
+    │       ├── main.rs         (native entry)
+    │       ├── wasm.rs         (wasm entry, wasm-bindgen start)
+    │       ├── wasm_load.rs    (web file input + drag-drop)
+    │       ├── scene.rs        (egui_wgpu::CallbackTrait)
+    │       └── graph_view.rs   (layout + instance builders)
+    ├── rdf-core/           (Graph data model + oxrdfio loader)
+    │   └── src/
+    │       ├── graph.rs
+    │       ├── loader.rs
+    │       └── lib.rs
+    └── render/             (wgpu pipelines, no egui)
         └── src/
-            ├── lib.rs      (shared eframe::App impl)
-            ├── main.rs     (native entry)
-            ├── wasm.rs     (wasm entry, wasm-bindgen start)
-            ├── canvas.rs   (egui_wgpu::CallbackTrait render pass)
+            ├── camera.rs
+            ├── nodes.rs
+            ├── edges.rs
+            ├── lib.rs
             └── shaders/
-                └── triangle.wgsl
+                ├── node.wgsl
+                └── edge.wgsl
 ```
 
-The workspace has one crate today; `crates/rdf-core`, `crates/layout`,
-etc. will live next to `app` in later milestones.
+`rdf-core` parses RDF via `oxrdf` + `oxrdfio` and folds triples into a
+`Graph` with interned `NodeId`s. `render` owns wgpu pipelines (2D camera,
+instanced node and edge draws). `app` is the only crate that depends on
+both, wires them into an eframe callback, and handles input.
 
 ## CI
 
