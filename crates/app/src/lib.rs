@@ -11,6 +11,11 @@ use scene::{SceneCallback, SceneState};
 
 const FOAF_SAMPLE: &str = include_str!("../../../examples/foaf-sample.ttl");
 
+/// Zoom factor per wheel unit — tuned to feel roughly 1.25× per "notch".
+const WHEEL_ZOOM_SENSITIVITY: f32 = 0.002;
+const MIN_ZOOM: f32 = 0.05;
+const MAX_ZOOM: f32 = 50.0;
+
 pub struct App {
     camera: Camera,
     loaded: Option<LoadedGraph>,
@@ -95,7 +100,9 @@ impl eframe::App for App {
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             let available = ui.available_size();
-            let (rect, _response) = ui.allocate_exact_size(available, egui::Sense::hover());
+            let (rect, response) = ui.allocate_exact_size(available, egui::Sense::drag());
+
+            self.handle_camera_input(ui, &response, rect);
 
             let viewport_px = [rect.width().max(1.0), rect.height().max(1.0)];
             let (nodes, edges) = self
@@ -119,5 +126,40 @@ impl eframe::App for App {
     #[cfg(target_arch = "wasm32")]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(&mut *self)
+    }
+}
+
+impl App {
+    fn handle_camera_input(&mut self, ui: &egui::Ui, response: &egui::Response, rect: egui::Rect) {
+        // Left-drag → pan. drag_delta is in egui points, so we divide by zoom
+        // to translate into world units (the camera uniform is also in points).
+        if response.dragged_by(egui::PointerButton::Primary) {
+            let delta = response.drag_delta();
+            self.camera.pan[0] -= delta.x / self.camera.zoom;
+            self.camera.pan[1] -= delta.y / self.camera.zoom;
+        }
+
+        // Wheel → zoom toward the cursor. Only engage while the pointer is over
+        // this rect so side-panel scroll doesn't steal zoom.
+        if !response.hovered() {
+            return;
+        }
+        let scroll = ui.input(|i| i.smooth_scroll_delta.y);
+        if scroll == 0.0 {
+            return;
+        }
+        let Some(pointer) = ui.input(|i| i.pointer.hover_pos()) else {
+            return;
+        };
+        let local = [pointer.x - rect.min.x, pointer.y - rect.min.y];
+        let viewport_px = [rect.width().max(1.0), rect.height().max(1.0)];
+
+        let before = self.camera.screen_to_world(local, viewport_px);
+        let factor = (scroll * WHEEL_ZOOM_SENSITIVITY).exp();
+        self.camera.zoom = (self.camera.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
+        let after = self.camera.screen_to_world(local, viewport_px);
+
+        self.camera.pan[0] += before[0] - after[0];
+        self.camera.pan[1] += before[1] - after[1];
     }
 }
