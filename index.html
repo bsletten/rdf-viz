@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rdf-viz</title>
+    <link
+      data-trunk
+      rel="rust"
+      href="crates/app/Cargo.toml"
+      data-target-name="app"
+      data-wasm-opt="s"
+    />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        background: #111;
+        color: #ddd;
+        font-family: system-ui, sans-serif;
+      }
+      #the_canvas_id {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #webgpu-unsupported {
+        display: none;
+        padding: 2rem;
+        max-width: 40rem;
+        margin: 2rem auto;
+        line-height: 1.5;
+      }
+      #webgpu-unsupported.visible {
+        display: block;
+      }
+      #webgpu-unsupported a {
+        color: #7af;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="the_canvas_id"></canvas>
+    <noscript>This app requires JavaScript.</noscript>
+    <div id="webgpu-unsupported">
+      <h2>WebGPU not available</h2>
+      <p>
+        rdf-viz uses WebGPU, which is not enabled in this browser.
+        Try a current version of Chrome, Edge, or Firefox, or
+        Safari&nbsp;26+.
+      </p>
+      <p>
+        See <a href="https://caniuse.com/webgpu">caniuse.com/webgpu</a>
+        for the current support matrix.
+      </p>
+    </div>
+    <script>
+      if (!("gpu" in navigator)) {
+        document.getElementById("webgpu-unsupported").classList.add("visible");
+      }
+    </script>
+  </body>
+</html>

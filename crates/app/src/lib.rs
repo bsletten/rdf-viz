@@ -1,5 +1,8 @@
 mod canvas;
 
+#[cfg(target_arch = "wasm32")]
+pub mod wasm;
+
 use eframe::egui_wgpu;
 
 pub struct App;
@@ -34,5 +37,10 @@ impl eframe::App for App {
                 canvas::TriangleCallback,
             ));
         });
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(&mut *self)
     }
 }
