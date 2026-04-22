@@ -43,7 +43,20 @@ impl App {
     }
 
     fn load_from_str(&mut self, text: &str, format: RdfFormat) {
-        match rdf_core::load_from_str(text, format) {
+        let result = rdf_core::load_from_str(text, format).map_err(|e| e.to_string());
+        self.apply_load_result(result);
+    }
+
+    // `load_from_bytes` is only used by the native file dialog today; the
+    // web file-input wiring in step 8 will also call it.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn load_from_bytes(&mut self, bytes: &[u8], format: RdfFormat) {
+        let result = rdf_core::load_from_bytes(bytes, format).map_err(|e| e.to_string());
+        self.apply_load_result(result);
+    }
+
+    fn apply_load_result(&mut self, result: Result<Graph, String>) {
+        match result {
             Ok(graph) => {
                 let positions = graph_view::layout_circle(graph.node_count());
                 let node_instances = graph_view::build_node_instances(&graph, &positions);
@@ -57,7 +70,26 @@ impl App {
             }
             Err(err) => {
                 log::error!("rdf load failed: {err}");
-                self.last_error = Some(err.to_string());
+                self.last_error = Some(err);
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn open_file_dialog_native(&mut self) {
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("RDF", &["ttl", "nt", "nq"])
+            .pick_file()
+        else {
+            return;
+        };
+        let format = RdfFormat::from_extension(&path.to_string_lossy());
+        match std::fs::read(&path) {
+            Ok(bytes) => self.load_from_bytes(&bytes, format),
+            Err(err) => {
+                let msg = format!("failed to read {}: {err}", path.display());
+                log::error!("{msg}");
+                self.last_error = Some(msg);
             }
         }
     }
@@ -72,9 +104,19 @@ impl eframe::App for App {
                 ui.heading("RDF Viz");
                 ui.separator();
 
-                if ui.button("Load sample").clicked() {
-                    self.load_from_str(FOAF_SAMPLE, RdfFormat::Turtle);
-                }
+                ui.horizontal(|ui| {
+                    if ui.button("Load file").clicked() {
+                        #[cfg(not(target_arch = "wasm32"))]
+                        self.open_file_dialog_native();
+                        #[cfg(target_arch = "wasm32")]
+                        {
+                            // TODO(milestone-2 step 8): wire web file input.
+                        }
+                    }
+                    if ui.button("Load sample").clicked() {
+                        self.load_from_str(FOAF_SAMPLE, RdfFormat::Turtle);
+                    }
+                });
 
                 ui.separator();
 
