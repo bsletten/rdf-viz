@@ -1,0 +1,28 @@
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix ex:   <http://example.org/person/> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ex:alice a foaf:Person ;
+    foaf:name "Alice" ;
+    foaf:age "30"^^xsd:integer ;
+    foaf:knows ex:bob, ex:carol .
+
+ex:bob a foaf:Person ;
+    foaf:name "Bob" ;
+    foaf:knows ex:alice, ex:dave .
+
+ex:carol a foaf:Person ;
+    foaf:name "Carol" ;
+    foaf:knows ex:alice, ex:erin .
+
+ex:dave a foaf:Person ;
+    foaf:name "Dave" ;
+    foaf:age "41"^^xsd:integer ;
+    foaf:knows ex:erin .
+
+ex:erin a foaf:Person ;
+    foaf:name "Erin" ;
+    foaf:knows ex:frank .
+
+ex:frank a foaf:Person ;
+    foaf:name "Frank" .
