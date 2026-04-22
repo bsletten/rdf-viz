@@ -3,6 +3,11 @@ mod scene;
 
 #[cfg(target_arch = "wasm32")]
 pub mod wasm;
+#[cfg(target_arch = "wasm32")]
+mod wasm_load;
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) const CANVAS_ID: &str = "the_canvas_id";
 
 use eframe::egui_wgpu;
 use rdf_core::{Graph, RdfFormat};
@@ -35,6 +40,8 @@ impl App {
         } else {
             log::error!("wgpu render state unavailable — did you enable the wgpu renderer?");
         }
+        #[cfg(target_arch = "wasm32")]
+        wasm_load::install_drag_drop(CANVAS_ID);
         Self {
             camera: Camera::default(),
             loaded: None,
@@ -47,9 +54,6 @@ impl App {
         self.apply_load_result(result);
     }
 
-    // `load_from_bytes` is only used by the native file dialog today; the
-    // web file-input wiring in step 8 will also call it.
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     fn load_from_bytes(&mut self, bytes: &[u8], format: RdfFormat) {
         let result = rdf_core::load_from_bytes(bytes, format).map_err(|e| e.to_string());
         self.apply_load_result(result);
@@ -97,6 +101,11 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        #[cfg(target_arch = "wasm32")]
+        for load in wasm_load::take_pending() {
+            self.load_from_bytes(&load.bytes, load.format);
+        }
+
         egui::Panel::left("filters")
             .resizable(true)
             .default_size(260.0)
@@ -109,14 +118,14 @@ impl eframe::App for App {
                         #[cfg(not(target_arch = "wasm32"))]
                         self.open_file_dialog_native();
                         #[cfg(target_arch = "wasm32")]
-                        {
-                            // TODO(milestone-2 step 8): wire web file input.
-                        }
+                        wasm_load::open_file_dialog();
                     }
                     if ui.button("Load sample").clicked() {
                         self.load_from_str(FOAF_SAMPLE, RdfFormat::Turtle);
                     }
                 });
+                #[cfg(target_arch = "wasm32")]
+                ui.small("Drop a .ttl/.nt/.nq file onto the canvas to load it.");
 
                 ui.separator();
 

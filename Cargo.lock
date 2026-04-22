@@ -137,6 +137,7 @@ dependencies = [
  "eframe",
  "egui",
  "env_logger",
+ "js-sys",
  "log",
  "rdf-core",
  "render",
