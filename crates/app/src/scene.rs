@@ -24,6 +24,7 @@ pub fn install(render_state: &egui_wgpu::RenderState) {
         nodes: NodePipeline::new(device, target_format),
         edges: EdgePipeline::new(device, target_format),
     });
+    log::info!("scene: installed node + edge pipelines (target_format={target_format:?})");
 }
 
 pub struct SceneCallback {

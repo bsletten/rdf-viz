@@ -61,42 +61,6 @@ pub fn open_file_dialog() {
     input.click();
 }
 
-/// Wire dragover+drop handlers on the given canvas element so dropping an
-/// RDF file on the viewport queues it for loading.
-pub fn install_drag_drop(canvas_id: &str) {
-    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
-        return;
-    };
-    let Some(canvas_el) = doc.get_element_by_id(canvas_id) else {
-        log::warn!("install_drag_drop: canvas `{canvas_id}` not found");
-        return;
-    };
-    let target: web_sys::EventTarget = canvas_el.into();
-
-    let on_dragover = Closure::<dyn FnMut(web_sys::DragEvent)>::new(|ev: web_sys::DragEvent| {
-        // preventDefault is required on dragover for drop to fire.
-        ev.prevent_default();
-    });
-    let _ =
-        target.add_event_listener_with_callback("dragover", on_dragover.as_ref().unchecked_ref());
-    on_dragover.forget();
-
-    let on_drop = Closure::<dyn FnMut(web_sys::DragEvent)>::new(|ev: web_sys::DragEvent| {
-        ev.prevent_default();
-        let Some(dt) = ev.data_transfer() else {
-            return;
-        };
-        let Some(files) = dt.files() else {
-            return;
-        };
-        if let Some(file) = files.get(0) {
-            queue_file(file);
-        }
-    });
-    let _ = target.add_event_listener_with_callback("drop", on_drop.as_ref().unchecked_ref());
-    on_drop.forget();
-}
-
 fn queue_file(file: web_sys::File) {
     let format = RdfFormat::from_extension(&file.name());
     wasm_bindgen_futures::spawn_local(async move {

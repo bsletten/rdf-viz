@@ -6,10 +6,10 @@ struct Camera {
 
 struct VertexIn {
     // local_pos.x is the perpendicular axis in [-0.5, 0.5];
-    // local_pos.y is the along axis in [0, 1] (0 = source, 1 = target).
+    // local_pos.y is the along axis in [0, 1] (0 = p0, 1 = p1).
     @location(0) local_pos: vec2<f32>,
-    @location(1) source: vec2<f32>,
-    @location(2) target: vec2<f32>,
+    @location(1) p0: vec2<f32>,
+    @location(2) p1: vec2<f32>,
     @location(3) color: vec4<f32>,
 };
 
@@ -24,7 +24,7 @@ const EDGE_WIDTH: f32 = 2.0;
 
 @vertex
 fn vs_main(in: VertexIn) -> VertexOut {
-    let along = in.target - in.source;
+    let along = in.p1 - in.p0;
     let len = length(along);
     var dir: vec2<f32>;
     if (len > 0.0) {
@@ -34,7 +34,7 @@ fn vs_main(in: VertexIn) -> VertexOut {
     }
     let perp = vec2<f32>(-dir.y, dir.x);
 
-    let world = in.source
+    let world = in.p0
         + dir  * (in.local_pos.y * len)
         + perp * (in.local_pos.x * EDGE_WIDTH);
 

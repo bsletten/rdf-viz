@@ -6,9 +6,6 @@ pub mod wasm;
 #[cfg(target_arch = "wasm32")]
 mod wasm_load;
 
-#[cfg(target_arch = "wasm32")]
-pub(crate) const CANVAS_ID: &str = "the_canvas_id";
-
 use eframe::egui_wgpu;
 use rdf_core::{Graph, RdfFormat};
 use render::{Camera, EdgeInstance, NodeInstance};
@@ -40,8 +37,6 @@ impl App {
         } else {
             log::error!("wgpu render state unavailable — did you enable the wgpu renderer?");
         }
-        #[cfg(target_arch = "wasm32")]
-        wasm_load::install_drag_drop(CANVAS_ID);
         Self {
             camera: Camera::default(),
             loaded: None,
@@ -65,6 +60,11 @@ impl App {
                 let positions = graph_view::layout_circle(graph.node_count());
                 let node_instances = graph_view::build_node_instances(&graph, &positions);
                 let edge_instances = graph_view::build_edge_instances(&graph, &positions);
+                log::info!(
+                    "rdf loaded: {} nodes, {} edges (triples)",
+                    graph.node_count(),
+                    graph.edge_count(),
+                );
                 self.loaded = Some(LoadedGraph {
                     graph,
                     node_instances,
@@ -75,6 +75,40 @@ impl App {
             Err(err) => {
                 log::error!("rdf load failed: {err}");
                 self.last_error = Some(err);
+            }
+        }
+    }
+
+    fn handle_dropped_files(&mut self, ui: &egui::Ui) {
+        // egui's built-in drop handler: on web, `bytes` is populated; on
+        // native, `path` is populated and we read the file ourselves.
+        let dropped = ui.input(|i| i.raw.dropped_files.clone());
+        for file in dropped {
+            let name = if !file.name.is_empty() {
+                file.name.clone()
+            } else {
+                file.path
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            };
+            let format = rdf_core::RdfFormat::from_extension(&name);
+
+            if let Some(bytes) = file.bytes.as_ref() {
+                self.load_from_bytes(bytes, format);
+                continue;
+            }
+
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(path) = &file.path {
+                match std::fs::read(path) {
+                    Ok(bytes) => self.load_from_bytes(&bytes, format),
+                    Err(err) => {
+                        let msg = format!("failed to read {}: {err}", path.display());
+                        log::error!("{msg}");
+                        self.last_error = Some(msg);
+                    }
+                }
             }
         }
     }
@@ -105,6 +139,8 @@ impl eframe::App for App {
         for load in wasm_load::take_pending() {
             self.load_from_bytes(&load.bytes, load.format);
         }
+
+        self.handle_dropped_files(ui);
 
         egui::Panel::left("filters")
             .resizable(true)
