@@ -132,13 +132,14 @@ dependencies = [
 name = "app"
 version = "0.1.0"
 dependencies = [
- "bytemuck",
  "console_error_panic_hook",
  "console_log",
  "eframe",
  "egui",
  "env_logger",
  "log",
+ "rdf-core",
+ "render",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -2260,6 +2261,14 @@ name = "regex-syntax"
 version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a"
+
+[[package]]
+name = "render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "wgpu",
+]
 
 [[package]]
 name = "renderdoc-sys"

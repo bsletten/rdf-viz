@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/app", "crates/rdf-core"]
+members = ["crates/app", "crates/rdf-core", "crates/render"]
 default-members = ["crates/app"]
 
 [workspace.package]
