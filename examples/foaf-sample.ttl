@@ -5,24 +5,90 @@
 ex:alice a foaf:Person ;
     foaf:name "Alice" ;
     foaf:age "30"^^xsd:integer ;
-    foaf:knows ex:bob, ex:carol .
+    foaf:knows ex:bob, ex:carol, ex:dave .
 
 ex:bob a foaf:Person ;
     foaf:name "Bob" ;
-    foaf:knows ex:alice, ex:dave .
+    foaf:age "28"^^xsd:integer ;
+    foaf:knows ex:alice, ex:erin, ex:frank .
 
 ex:carol a foaf:Person ;
     foaf:name "Carol" ;
-    foaf:knows ex:alice, ex:erin .
+    foaf:knows ex:alice, ex:grace, ex:heidi .
 
 ex:dave a foaf:Person ;
     foaf:name "Dave" ;
     foaf:age "41"^^xsd:integer ;
-    foaf:knows ex:erin .
+    foaf:knows ex:alice, ex:ivan .
 
 ex:erin a foaf:Person ;
     foaf:name "Erin" ;
-    foaf:knows ex:frank .
+    foaf:knows ex:bob, ex:judy, ex:karl .
 
 ex:frank a foaf:Person ;
-    foaf:name "Frank" .
+    foaf:name "Frank" ;
+    foaf:age "35"^^xsd:integer ;
+    foaf:knows ex:bob, ex:leo .
+
+ex:grace a foaf:Person ;
+    foaf:name "Grace" ;
+    foaf:knows ex:carol, ex:mallory .
+
+ex:heidi a foaf:Person ;
+    foaf:name "Heidi" ;
+    foaf:age "27"^^xsd:integer ;
+    foaf:knows ex:carol, ex:nancy .
+
+ex:ivan a foaf:Person ;
+    foaf:name "Ivan" ;
+    foaf:knows ex:dave, ex:oscar .
+
+ex:judy a foaf:Person ;
+    foaf:name "Judy" ;
+    foaf:age "33"^^xsd:integer ;
+    foaf:knows ex:erin, ex:peggy .
+
+ex:karl a foaf:Person ;
+    foaf:name "Karl" ;
+    foaf:knows ex:erin, ex:quinn .
+
+ex:leo a foaf:Person ;
+    foaf:name "Leo" ;
+    foaf:age "29"^^xsd:integer ;
+    foaf:knows ex:frank, ex:ruth .
+
+ex:mallory a foaf:Person ;
+    foaf:name "Mallory" ;
+    foaf:knows ex:grace .
+
+ex:nancy a foaf:Person ;
+    foaf:name "Nancy" ;
+    foaf:age "38"^^xsd:integer ;
+    foaf:knows ex:heidi, ex:oscar .
+
+ex:oscar a foaf:Person ;
+    foaf:name "Oscar" ;
+    foaf:knows ex:ivan, ex:nancy .
+
+ex:peggy a foaf:Person ;
+    foaf:name "Peggy" ;
+    foaf:age "44"^^xsd:integer ;
+    foaf:knows ex:judy, ex:sybil .
+
+ex:quinn a foaf:Person ;
+    foaf:name "Quinn" ;
+    foaf:knows ex:karl .
+
+ex:ruth a foaf:Person ;
+    foaf:name "Ruth" ;
+    foaf:age "31"^^xsd:integer ;
+    foaf:knows ex:leo, ex:trent .
+
+ex:sybil a foaf:Person ;
+    foaf:name "Sybil" ;
+    foaf:knows ex:peggy .
+
+ex:trent a foaf:Person ;
+    foaf:name "Trent" ;
+    foaf:age "26"^^xsd:integer ;
+    foaf:knows ex:ruth .
