@@ -13,7 +13,12 @@ name = "rdf-viz"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "0.34", default-features = false, features = ["default_fonts", "wgpu"] }
+eframe = { version = "0.34", default-features = false, features = [
+    "default_fonts",
+    "wgpu",
+    "wayland",
+    "x11",
+] }
 egui = "0.34"
 log = "0.4"
 rdf-core = { path = "../rdf-core" }
